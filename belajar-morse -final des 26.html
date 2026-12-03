@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Belajar Sandi Morse</title>
+<style>
+:root{--bg:#edf0ea;--p:#fff;--ink:#14262b;--m:#5b6b6e;--l:#cdd5cf;--dot:#d99a00;--dash:#3a3a8c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header,main{max-width:940px;margin:auto;padding:0 16px}
+h1{font:700 2rem/1.2 Georgia,serif;margin:22px 0 4px}
+h2{font:700 1.2rem Georgia,serif;margin:22px 0 8px}
+p{margin:6px 0}.m{color:var(--m)}
+.set{display:flex;gap:20px;flex-wrap:wrap;margin:12px 0}
+.set label{display:flex;flex-direction:column;font-size:.9rem;min-width:170px}
+nav{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:0}
+nav button{border:2px solid var(--ink);border-bottom:0;border-radius:8px 8px 0 0;background:transparent;padding:8px 14px;margin-bottom:-2px}
+nav button.on{background:var(--ink);color:var(--bg)}
+section{display:none;padding:10px 0 40px}section.on{display:block}
+button{font:inherit;color:var(--ink);background:var(--p);border:1.5px solid var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--dot);outline-offset:2px}
+.pri{background:var(--ink);color:var(--bg);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+textarea{width:100%;min-height:90px;background:var(--p);color:var(--ink);border:1.5px solid var(--ink);border-radius:8px;padding:10px;font:1.1rem/1.5 ui-monospace,Consolas,monospace}
+.out{min-height:3.2em;background:var(--p);border:1.5px dashed var(--m);border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-word;font:1.15rem/1.6 ui-monospace,Consolas,monospace}
+.tw{overflow-x:auto;background:var(--p);border:1.5px solid var(--ink);border-radius:8px}
+.tw svg{display:block;min-width:700px;width:100%;height:auto}
+line{stroke:var(--dot);stroke-width:2}line.h{stroke:var(--dash);stroke-width:6;stroke-linecap:round}
+.n{cursor:pointer}.n circle{stroke:var(--ink);stroke-width:2;fill:var(--p)}
+.n .dot{fill:#fbe9b5}.n .dash{fill:#d9d9f2}.n .root{fill:var(--ink)}
+.n text{fill:var(--ink);font:700 17px ui-monospace,Consolas,monospace;text-anchor:middle;pointer-events:none}
+.n .rt{fill:var(--bg);font-size:11px}
+.n.sel circle{fill:var(--ink)}.n.sel text{fill:var(--bg)}
+#info{font:700 1.3rem Georgia,serif;min-height:2.2em;margin:10px 0}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.chip{display:flex;flex-direction:column;align-items:center;padding:8px 4px}
+.chip b{font-size:1.2rem}.chip span{font:.95rem ui-monospace,monospace;letter-spacing:1px}
+.bar{height:12px;background:var(--p);border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:var(--dash)}
+audio{width:100%;max-width:420px}
+</style></head><body>
+<header>
+<h1>Belajar Sandi Morse</h1>
+<p class="m">Berjalan penuh di komputer Anda, tanpa internet. Versi 1.1</p>
+<div class="set">
+<label>Kecepatan: <b><span id="wv">15</span> kata/menit</b><input id="wpm" type="range" min="5" max="30" value="15"></label>
+<label>Nada: <b><span id="fv">650</span> Hz</b><input id="freq" type="range" min="400" max="1000" step="10" value="650"></label>
+</div>
+<nav>
+<button class="on" data-t="s1">Pohon sandi</button><button data-t="s2">Teks → Morse</button><button data-t="s3">Morse → Teks</button><button data-t="s4">Suara → Teks</button>
+</nav></header>
+<main>
+<section id="s1" class="on">
+<h2>Cara membaca pohon</h2>
+<p>Mulai dari lingkaran gelap di atas. Titik (•) berjalan ke kiri lewat garis tipis, garis (–) berjalan ke kanan lewat garis tebal. Huruf yang Anda capai adalah hasilnya. Klik huruf untuk mendengar suaranya.</p>
+<div class="tw"><svg id="tree" viewBox="0 0 800 340" role="img" aria-label="Pohon sandi Morse"></svg></div>
+<div id="info" aria-live="polite">Klik sebuah huruf di pohon.</div>
+<h2>Semua karakter</h2>
+<div id="grid"></div>
+<h2>Aturan waktu</h2>
+<p>Satu garis = 3 titik. Jeda antar-titik/garis = 1 titik. Jeda antar-huruf = 3 titik. Jeda antar-kata = 7 titik.</p>
+</section>
+
+<section id="s2">
+<h2>Ubah teks menjadi Morse dan suara</h2>
+<textarea id="tx" placeholder="Ketik teks di sini, misalnya: SOS ada di sini"></textarea>
+<h2>Teks Morse</h2>
+<textarea id="mo" readonly></textarea>
+<div class="row"><button class="pri" id="play">▶ Putar suara</button><button id="dl">⬇ Unduh suara (.m4a)</button><button id="cp">Salin Morse</button></div>
+<p class="m" id="dst" aria-live="polite">Unduhan memakai kecepatan dan nada dari pengaturan di atas. Paragraf panjang tetap dibuat dalam hitungan detik.</p>
+</section>
+
+<section id="s3">
+<h2>Ubah teks Morse menjadi teks biasa</h2>
+<p class="m">Pisahkan huruf dengan spasi dan kata dengan “/”. Boleh memakai titik (.) dan strip (-).</p>
+<textarea id="mi" placeholder="... --- ... / .- -.. .-"></textarea>
+<div class="row"><button data-i=".">•</button><button data-i="-">–</button><button data-i=" ">spasi</button><button data-i=" / ">/ kata baru</button><button id="bs">Hapus 1</button></div>
+<h2>Hasil</h2>
+<div class="out" id="mt"></div>
+</section>
+
+<section id="s4">
+<h2>Ubah suara Morse menjadi teks</h2>
+<p>Dengarkan lewat mikrofon, atau putar file audio. Nada paling mudah dibaca jika bersih dan stabil. Untuk uji coba, putar suara dari tab “Teks → Morse” di dekat mikrofon.</p>
+<div class="row"><button class="pri" id="mic">🎤 Mulai mendengarkan</button><input type="file" id="file" accept="audio/*"><button id="rs">Kosongkan hasil</button></div>
+<audio id="af" controls></audio>
+<div class="set"><label>Kepekaan nada (kanan = lebih peka)<input id="sens" type="range" min="60" max="240" value="150" dir="rtl"></label></div>
+<div class="bar"><i id="lv"></i></div>
+<p class="m" id="st">Belum mulai.</p>
+<h2>Morse yang terdengar</h2><div class="out" id="dm"></div>
+<h2>Teks</h2><div class="out" id="dt"></div>
+<p class="m">Jika mikrofon diblokir browser, gunakan unggah file audio.</p>
+</section>
+</main>
+<script>
+const $=i=>document.getElementById(i),viz=c=>c.replace(/\./g,'•').replace(/-/g,'–');
+const L=`ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,?'!/()&:;=+-_"$@`;
+const C=('.- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --.. '+
+'----- .---- ..--- ...-- ....- ..... -.... --... ---.. ----. '+
+'.-.-.- --..-- ..--.. .----. -.-.-- -..-. -.--. -.--.- .-... ---... -.-.-. -...- .-.-. -....- ..--.- .-..-. ...-..- .--.-.').split(' ');
+const M={},R={};[...L].forEach((c,i)=>{M[c]=C[i];R[C[i]]=c});
+
+/* Navigasi tab */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));
+ b.classList.add('on');$(b.dataset.t).classList.add('on')});
+$('wpm').oninput=()=>$('wv').textContent=$('wpm').value;
+$('freq').oninput=()=>$('fv').textContent=$('freq').value;
+
+/* Suara */
+let ac,an,cur,tmr;
+const ctx=()=>{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.1}
+ if(ac.state=='suspended')ac.resume();return ac};
+function stopPlay(){if(cur){try{cur.stop()}catch(e){}cur=null}clearTimeout(tmr);$('play').textContent='▶ Putar suara'}
+function play(m,a){
+ const off=!!a;if(!off){stopPlay();a=ctx()}
+ const u=1.2/$('wpm').value,g=a.createGain(),o=a.createOscillator();let t=a.currentTime+.1;
+ g.gain.value=0;o.frequency.value=+$('freq').value;o.connect(g);g.connect(a.destination);o.start(t);
+ m.split(' ').filter(Boolean).forEach(k=>{
+  if(k=='/'){t+=4*u;return}
+  for(const s of k){const d=s=='.'?u:3*u;
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.005);
+   g.gain.setValueAtTime(.5,t+d-.005);g.gain.linearRampToValueAtTime(0,t+d);t+=d+u}
+  t+=2*u});
+ o.stop(t+.1);if(off)return;cur=o;tmr=setTimeout(stopPlay,(t-a.currentTime)*1000+150)}
+
+/* Pohon sandi */
+const W=800,pos=(d,i)=>[(i+.5)*W/2**d,40+d*66],ln=[],nd=[];
+for(let d=0;d<=4;d++)for(let i=0;i<2**d;i++){
+ const code=d?i.toString(2).padStart(d,'0').replace(/0/g,'.').replace(/1/g,'-'):'',ch=d?R[code]:'';
+ if(d&&!ch)continue;
+ const [x,y]=pos(d,i),k=code.slice(-1)=='-'?'dash':'dot';
+ if(d){const [px,py]=pos(d-1,i>>1);ln.push(`<line class="${k=='dash'?'h':''}" x1="${px}" y1="${py}" x2="${x}" y2="${y}"/>`)}
+ nd.push(`<g class="n" data-c="${code}"><circle cx="${x}" cy="${y}" r="${d?18:22}" class="${d?k:'root'}"/><text x="${x}" y="${y+6}" ${d?'':'class="rt"'}>${d?ch:'MULAI'}</text></g>`)}
+$('tree').innerHTML=ln.join('')+nd.join('');
+$('tree').onclick=e=>{const g=e.target.closest('.n');if(!g)return;const c=g.dataset.c;
+ $('tree').querySelectorAll('.n').forEach(n=>n.classList.toggle('sel',c.startsWith(n.dataset.c)));
+ if(!c){$('info').textContent='Titik awal. Pilih huruf di bawahnya.';return}
+ $('info').textContent=`${R[c]} = ${viz(c)}   (${[...c].map(s=>s=='.'?'kiri':'kanan').join(' → ')})`;play(c)};
+$('grid').innerHTML=[...L].map(c=>`<button class="chip" data-c="${M[c]}"><b>${c}</b><span>${viz(M[c])}</span></button>`).join('');
+$('grid').onclick=e=>{const b=e.target.closest('.chip');if(b){$('info').textContent=`${b.firstChild.textContent} = ${viz(b.dataset.c)}`;play(b.dataset.c)}};
+
+/* Teks → Morse */
+const toM=t=>t.toUpperCase().split(/\s+/).filter(Boolean).map(w=>[...w].map(c=>M[c]).filter(Boolean).join(' ')).filter(Boolean).join(' / ');
+$('tx').oninput=()=>{$('mo').value=toM($('tx').value)};
+$('play').onclick=()=>{if($('play').textContent[0]=='■'){stopPlay();return}
+ const m=$('mo').value.trim();if(m){play(m);$('play').textContent='■ Berhenti'}};
+$('cp').onclick=()=>{$('mo').select();document.execCommand('copy')};
+
+/* Unduh suara: render cepat (tanpa menunggu diputar), lalu simpan sebagai .m4a */
+const SR=44100,a4=s=>[...s].map(c=>c.charCodeAt(0)),u32=n=>[n>>>24,n>>>16&255,n>>>8&255,n&255],u16=n=>[n>>8&255,n&255],z=n=>new Array(n).fill(0);
+const bx=(t,...p)=>{const b=p.flat(9);return[...u32(b.length+8),...a4(t),...b]},fb=(t,v,...p)=>bx(t,u32(v),...p);
+const len=(m,u)=>m.split(' ').filter(Boolean).reduce((t,k)=>k=='/'?t+4*u:t+[...k].reduce((s,c)=>s+(c=='.'?u:3*u)+u,0)+2*u,.5);
+async function render(m){const oa=new OfflineAudioContext(1,Math.ceil(len(m,1.2/$('wpm').value)*SR),SR);play(m,oa);return(await oa.startRendering()).getChannelData(0)}
+function mux(fr,asc,sr){
+ const N=fr.length,d=N*1024,br=64000,tot=fr.reduce((s,f)=>s+f.length,0),MAT=[65536,0,0,0,65536,0,0,0,1<<30].flatMap(u32),
+ ftyp=bx('ftyp',a4('M4A '),u32(0),a4('M4A mp42isom')),
+ dcd=[0x40,0x15,0,0,0,...u32(br),...u32(br),5,asc.length,...asc],esb=[0,0,0,4,dcd.length,...dcd,6,1,2],
+ esds=fb('esds',0,[3,esb.length,...esb]),
+ stbl=bx('stbl',fb('stsd',0,u32(1),bx('mp4a',z(6),u16(1),z(8),u16(1),u16(16),u16(0),u16(0),u32(sr*65536),esds)),
+  fb('stts',0,u32(1),u32(N),u32(1024)),fb('stsc',0,u32(1),u32(1),u32(N),u32(1)),
+  fb('stsz',0,u32(0),u32(N),fr.flatMap(f=>u32(f.length))),fb('stco',0,u32(1),u32(ftyp.length+8))),
+ moov=bx('moov',fb('mvhd',0,u32(0),u32(0),u32(sr),u32(d),u32(65536),u16(256),z(10),MAT,z(24),u32(2)),
+  bx('trak',fb('tkhd',3,u32(0),u32(0),u32(1),u32(0),u32(d),z(8),u16(0),u16(0),u16(256),u16(0),MAT,u32(0),u32(0)),
+   bx('mdia',fb('mdhd',0,u32(0),u32(0),u32(sr),u32(d),u16(0x55c4),u16(0)),fb('hdlr',0,u32(0),a4('soun'),z(12),[0]),
+    bx('minf',fb('smhd',0,u16(0),u16(0)),bx('dinf',fb('dref',0,u32(1),fb('url ',1))),stbl))));
+ return new Blob([new Uint8Array(ftyp),new Uint8Array([...u32(tot+8),...a4('mdat')]),...fr,new Uint8Array(moov)],{type:'audio/mp4'})}
+async function enc(pcm){
+ const cfg={codec:'mp4a.40.2',sampleRate:SR,numberOfChannels:1,bitrate:64000};
+ if(!window.AudioEncoder||!(await AudioEncoder.isConfigSupported(cfg)).supported)return null;
+ const fr=[];let asc=new Uint8Array([0x12,0x08]);
+ const e=new AudioEncoder({output:(c,md)=>{const b=new Uint8Array(c.byteLength);c.copyTo(b);fr.push(b);
+  if(md&&md.decoderConfig&&md.decoderConfig.description)asc=new Uint8Array(md.decoderConfig.description)},error:()=>{}});
+ e.configure(cfg);
+ for(let i=0;i<pcm.length;i+=SR){const p=pcm.slice(i,i+SR),ad=new AudioData({format:'f32-planar',sampleRate:SR,numberOfFrames:p.length,numberOfChannels:1,timestamp:Math.round(i/SR*1e6),data:p});
+  e.encode(ad);ad.close();while(e.encodeQueueSize>30)await new Promise(r=>setTimeout(r,5))}
+ await e.flush();e.close();return fr.length?mux(fr,asc,SR):null}
+function wav(p){const b=new DataView(new ArrayBuffer(44+p.length*2)),w=(o,s)=>a4(s).forEach((c,i)=>b.setUint8(o+i,c)),n=p.length*2;
+ w(0,'RIFF');b.setUint32(4,36+n,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);
+ b.setUint32(24,SR,true);b.setUint32(28,SR*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n,true);
+ p.forEach((v,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,v))*32767,true));return new Blob([b],{type:'audio/wav'})}
+$('dl').onclick=async()=>{const m=$('mo').value.trim();if(!m){$('dst').textContent='Ketik teks dulu di kolom atas.';return}
+ $('dl').disabled=true;$('dst').textContent='Membuat file…';
+ try{const pcm=await render(m);let blob=null;try{blob=await enc(pcm)}catch(e){}
+  const ext=blob?'m4a':'wav';if(!blob)blob=wav(pcm);
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sandi-morse.'+ext;document.body.appendChild(a);a.click();a.remove();
+  $('dst').textContent=blob.type=='audio/mp4'?'File sandi-morse.m4a sudah diunduh.':'Browser ini tidak bisa membuat .m4a, jadi file disimpan sebagai sandi-morse.wav. Pakai Chrome, Edge, atau Safari terbaru untuk .m4a.'}
+ catch(e){$('dst').textContent='Gagal membuat file: '+e.message}
+ $('dl').disabled=false};
+
+/* Morse → Teks */
+const fromM=s=>s.replace(/[•·●]/g,'.').replace(/[–—−]/g,'-').trim().split(/\s*\/\s*|\s{3,}|\n+/)
+ .map(w=>w.split(/\s+/).filter(Boolean).map(c=>R[c]||'?').join('')).join(' ');
+const conv=()=>{$('mt').textContent=fromM($('mi').value)};
+$('mi').oninput=conv;
+document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{$('mi').value+=b.dataset.i;conv()});
+$('bs').onclick=()=>{$('mi').value=$('mi').value.slice(0,-1);conv()};
+
+/* Suara → Teks */
+let run=0,mic,src,mes,S;
+const show=()=>{$('dm').textContent=S.mo+S.cur;$('dt').textContent=S.tx};
+const rst=()=>{S={on:0,t:performance.now(),u:1200/$('wpm').value,cur:'',mo:'',tx:'',st:0};show()};
+const flush=()=>{if(S.cur){S.mo+=S.cur+' ';S.tx+=R[S.cur]||'?';S.cur=''}};
+function tick(){
+ const b=new Uint8Array(an.frequencyBinCount),hz=ac.sampleRate/an.fftSize;an.getByteFrequencyData(b);
+ let m=0,s=0,n=0;for(let i=Math.floor(300/hz);i<=1500/hz;i++){m=Math.max(m,b[i]);s+=b[i];n++}
+ const on=m>=+$('sens').value&&m>s/n*2?1:0,now=performance.now(),d=now-S.t;
+ $('lv').style.width=m/2.55+'%';
+ if(!S.on&&S.st){
+  if(S.cur&&d>=2*S.u)flush();
+  if(d>=5*S.u&&S.tx&&!/ $/.test(S.tx)){S.tx+=' ';S.mo+='/ '}}
+ if(on!=S.on){
+  if(S.on&&d>.4*S.u){const dash=d>=2*S.u;S.cur+=dash?'-':'.';S.st=1;
+   S.u=Math.min(300,Math.max(30,S.u*.7+.3*(dash?d/3:d)))}
+  S.on=on;S.t=now}
+ show()}
+function start(){if(run)return;if(!S)rst();run=setInterval(tick,10);$('st').textContent='Mendengarkan…'}
+function stop(){clearInterval(run);run=0;if(mic){mic.getTracks().forEach(t=>t.stop());src.disconnect();mic=0}
+ $('mic').textContent='🎤 Mulai mendengarkan';$('lv').style.width=0;$('st').textContent='Berhenti.'}
+$('mic').onclick=async()=>{if(run){stop();return}
+ try{const a=ctx();mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  src=a.createMediaStreamSource(mic);src.connect(an);rst();start();$('mic').textContent='■ Berhenti'}
+ catch(e){$('st').textContent='Mikrofon tidak bisa dipakai ('+e.message+'). Coba unggah file audio.'}};
+$('file').onchange=e=>{const f=e.target.files[0];if(f){$('af').src=URL.createObjectURL(f);rst()}};
+$('af').onplay=()=>{const a=ctx();if(!mes){mes=a.createMediaElementSource($('af'));mes.connect(an);mes.connect(a.destination)}rst();start()};
+$('af').onpause=$('af').onended=stop;
+$('rs').onclick=rst;rst();
+</script></body></html>
